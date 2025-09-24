@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>梯子位置管理 | TaskFlow</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <!-- 自定义Tailwind配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#4F46E5', // 主色调：靛蓝色
+            secondary: '#10B981', // 辅助色：绿色
+            danger: '#EF4444', // 危险色：红色
+            dark: '#1F2937', // 深色
+            light: '#F9FAFB', // 浅色
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            'todo': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+            'btn': '0 4px 6px -1px rgba(79, 70, 229, 0.4), 0 2px 4px -1px rgba(79, 70, 229, 0.2)',
+          },
+        },
+      }
+    }
+  </script>
+  <!-- 自定义工具类 -->
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .ladder-item-animation {
+        transition-property: all;
+        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+        transition-duration: 300ms;
+      }
+      .btn-hover {
+        transition-property: all;
+        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+        transition-duration: 200ms;
+      }
+      .btn-hover:hover {
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        transform: translateY(-0.125rem);
+      }
+      .btn-hover:active {
+        transform: translateY(0);
+      }
+      .text-balance {
+        text-wrap: balance;
+      }
+    }
+  </style>
+  <style>
+    /* 基础样式重置 */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    
+    /* 自定义滚动条 */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 10px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #c5c5c5;
+      border-radius: 10px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #a0a0a0;
+    }
+    
+    /* 动画效果 */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      animation: fadeIn 0.3s ease-out;
+    }
+    
+    @keyframes slideIn {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(0); }
+    }
+    .slide-in {
+      animation: slideIn 0.5s ease-out;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  <!-- 导航栏 -->
+  <header class="bg-white shadow-md transition-all duration-300 sticky top-0 z-50">
+    <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items-center space-x-2">
+        <i class="fa fa-check-square text-primary text-2xl"></i>
+        <h1 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-dark">TaskFlow</h1>
+      </div>
+      <div class="hidden md:flex items-center space-x-6">
+        <a href="index.html" class="text-gray-600 hover:text-primary transition-colors duration-200">
+          <i class="fa fa-tasks text-xl"></i>
+        </a>
+        <button id="themeToggle" class="text-gray-600 hover:text-primary transition-colors duration-200">
+          <i class="fa fa-moon-o text-xl"></i>
+        </button>
+        <a href="ladder_locations.html" id="ladderButton" class="text-primary transition-colors duration-200">
+          <i class="fa fa-sitemap text-xl"></i>
+        </a>
+        <button id="helpButton" class="text-gray-600 hover:text-primary transition-colors duration-200">
+          <i class="fa fa-question-circle text-xl"></i>
+        </button>
+      </div>
+      <button id="mobileMenuButton" class="md:hidden text-gray-600">
+        <i class="fa fa-bars text-2xl"></i>
+      </button>
+    </div>
+    <!-- 移动端菜单 -->
+    <div id="mobileMenu" class="hidden md:hidden bg-white border-t border-gray-200 slide-in">
+      <div class="container mx-auto px-4 py-3 flex justify-around">
+        <a href="index.html" class="text-gray-600 hover:text-primary transition-colors duration-200 p-2">
+          <i class="fa fa-tasks text-xl"></i>
+        </a>
+        <button id="mobileThemeToggle" class="text-gray-600 hover:text-primary transition-colors duration-200 p-2">
+          <i class="fa fa-moon-o text-xl"></i>
+        </button>
+        <a href="ladder_locations.html" id="mobileLadderButton" class="text-primary transition-colors duration-200 p-2">
+          <i class="fa fa-sitemap text-xl"></i>
+        </a>
+        <button id="mobileHelpButton" class="text-gray-600 hover:text-primary transition-colors duration-200 p-2">
+          <i class="fa fa-question-circle text-xl"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="flex-grow container mx-auto px-4 py-8 md:py-12">
+    <!-- 标题区域 -->
+    <section class="mb-8 text-center fade-in">
+      <h2 class="text-[clamp(1.8rem,4vw,2.5rem)] font-bold text-dark mb-4">
+        梯子位置管理
+      </h2>
+      <p class="text-gray-600 max-w-2xl mx-auto text-balance">
+        管理您的梯子存放位置，确保安全有效地使用和维护梯子。
+      </p>
+    </section>
+
+    <!-- 空间网格区域 -->
+    <section class="mb-8 max-w-4xl mx-auto">
+      <div class="mb-6">
+        <h2 class="text-xl font-bold text-dark mb-2">梯子存放空间</h2>
+        <p class="text-gray-600">点击空间卡片可自定义空间名称，查看和管理该空间内的梯子</p>
+      </div>
+      
+      <div id="storageSpacesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+        <!-- 空间卡片将通过JavaScript动态生成 -->
+      </div>
+    </section>
+
+    <!-- 空间详情和梯子管理区域 -->
+    <section id="spaceDetailsSection" class="mb-8 max-w-4xl mx-auto hidden">
+      <div class="bg-white rounded-xl shadow-todo p-6 mb-6">
+        <div class="flex justify-between items-center mb-4">
+          <h3 id="currentSpaceName" class="text-xl font-bold text-dark"></h3>
+          <button id="closeSpaceDetails" class="text-gray-500 hover:text-gray-700">
+            <i class="fa fa-times text-xl"></i>
+          </button>
+        </div>
+        <p class="text-gray-600 mb-4">管理此空间内的梯子</p>
+        
+        <!-- 添加梯子表单 -->
+        <form id="addLadderForm" class="flex flex-col gap-4 mb-6">
+          <div class="relative">
+            <label for="ladderName" class="block text-sm font-medium text-gray-700 mb-1">梯子名称</label>
+            <input
+              type="text"
+              id="ladderName"
+              placeholder="例如：安全梯"
+              class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 shadow-sm"
+              required
+            >
+          </div>
+          <div class="relative">
+            <label for="ladderType" class="block text-sm font-medium text-gray-700 mb-1">梯子类型</label>
+            <select
+              id="ladderType"
+              class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 shadow-sm"
+              required
+            >
+              <option value="step">人字梯</option>
+              <option value="extension">伸缩梯</option>
+              <option value="platform">平台梯</option>
+              <option value="straight">直梯</option>
+              <option value="other">其他</option>
+            </select>
+          </div>
+          <div class="relative">
+            <label for="ladderStatus" class="block text-sm font-medium text-gray-700 mb-1">状态</label>
+            <select
+              id="ladderStatus"
+              class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 shadow-sm"
+              required
+            >
+              <option value="available">可用</option>
+              <option value="in-use">使用中</option>
+              <option value="maintenance">维护中</option>
+              <option value="damaged">已损坏</option>
+            </select>
+          </div>
+          <button
+            type="submit"
+            class="px-6 py-3 bg-primary text-white font-medium rounded-lg shadow-btn btn-hover whitespace-nowrap self-start"
+          >
+            <i class="fa fa-plus mr-2"></i> 添加梯子
+          </button>
+        </form>
+      </div>
+      
+      <!-- 空间内梯子列表 -->
+      <div id="spaceLaddersList" class="bg-white rounded-xl shadow-todo p-4 max-h-[500px] overflow-y-auto custom-scrollbar">
+        <!-- 空状态提示 -->
+        <div id="emptySpaceState" class="py-16 text-center">
+          <div class="inline-flex items-center justify-center w-20 h-20 bg-gray-100 rounded-full mb-4">
+            <i class="fa fa-sitemap text-gray-400 text-4xl"></i>
+          </div>
+          <h3 class="text-xl font-semibold text-gray-700 mb-2">此空间暂无梯子</h3>
+          <p class="text-gray-500 mb-6">添加第一个梯子到这个空间吧！</p>
+        </div>
+        
+        <!-- 空间内梯子项将通过JavaScript动态生成 -->
+      </div>
+    </section>
+
+    <!-- 空间管理按钮 -->
+    <section class="mt-6 max-w-4xl mx-auto text-center">
+      <button id="resetAllSpacesBtn" class="text-gray-500 hover:text-danger transition-colors duration-200">
+        <i class="fa fa-refresh mr-1"></i> 重置所有空间
+      </button>
+    </section>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="bg-white border-t border-gray-200 py-6">
+    <div class="container mx-auto px-4 text-center">
+      <p class="text-gray-600">© 2023 TaskFlow - 高效的待办事项管理工具</p>
+      <div class="mt-4 flex justify-center space-x-4">
+        <a href="#" class="text-gray-500 hover:text-primary transition-colors duration-200">
+          <i class="fa fa-github text-xl"></i>
+        </a>
+        <a href="#" class="text-gray-500 hover:text-primary transition-colors duration-200">
+          <i class="fa fa-twitter text-xl"></i>
+        </a>
+        <a href="#" class="text-gray-500 hover:text-primary transition-colors duration-200">
+          <i class="fa fa-linkedin text-xl"></i>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 帮助模态框 -->
+  <div id="helpModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+    <div class="bg-white rounded-xl shadow-xl p-6 max-w-md w-full mx-4 transform transition-all duration-300 scale-95 opacity-0" id="modalContent">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-xl font-bold text-dark">使用帮助</h3>
+        <button id="closeHelpModal" class="text-gray-500 hover:text-gray-700">
+          <i class="fa fa-times text-xl"></i>
+        </button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <h4 class="font-semibold text-gray-700 mb-1">添加梯子位置</h4>
+          <p class="text-gray-600 text-sm">填写梯子名称、存放位置、类型和状态，点击"添加梯子位置"按钮添加新的梯子位置。</p>
+        </div>
+        <div>
+          <h4 class="font-semibold text-gray-700 mb-1">编辑梯子位置</h4>
+          <p class="text-gray-600 text-sm">点击梯子位置右侧的编辑按钮，可以修改梯子的相关信息。</p>
+        </div>
+        <div>
+          <h4 class="font-semibold text-gray-700 mb-1">删除梯子位置</h4>
+          <p class="text-gray-600 text-sm">点击梯子位置右侧的删除按钮，可以删除梯子位置。</p>
+        </div>
+        <div>
+          <h4 class="font-semibold text-gray-700 mb-1">筛选梯子</h4>
+          <p class="text-gray-600 text-sm">使用筛选按钮，可以按状态查看不同的梯子位置。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通知提示 -->
+  <div id="notification" class="fixed bottom-6 right-6 bg-dark text-white px-4 py-3 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+    <div class="flex items-center">
+      <i class="fa fa-info-circle mr-2"></i>
+      <span id="notificationText">操作成功！</span>
+    </div>
+  </div>
+
+  <!-- JavaScript -->
+  <script src="ladder_script.js"></script>
+</body>
+</html>

@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>To-Do List | 待办事项管理</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <!-- 自定义Tailwind配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#4F46E5', // 主色调：靛蓝色
+            secondary: '#10B981', // 辅助色：绿色
+            danger: '#EF4444', // 危险色：红色
+            dark: '#1F2937', // 深色
+            light: '#F9FAFB', // 浅色
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            'todo': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+            'btn': '0 4px 6px -1px rgba(79, 70, 229, 0.4), 0 2px 4px -1px rgba(79, 70, 229, 0.2)',
+          },
+        },
+      }
+    }
+  </script>
+  <!-- 自定义工具类 -->
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .todo-item-animation {
+        transition-property: all;
+        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+        transition-duration: 300ms;
+      }
+      .btn-hover {
+        transition-property: all;
+        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+        transition-duration: 200ms;
+      }
+      .btn-hover:hover {
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        transform: translateY(-0.125rem);
+      }
+      .btn-hover:active {
+        transform: translateY(0);
+      }
+      .text-balance {
+        text-wrap: balance;
+      }
+    }
+  </style>
+  <style>
+    /* 基础样式重置 */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    
+    /* 自定义滚动条 */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 10px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #c5c5c5;
+      border-radius: 10px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #a0a0a0;
+    }
+    
+    /* 动画效果 */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      animation: fadeIn 0.3s ease-out;
+    }
+    
+    @keyframes slideIn {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(0); }
+    }
+    .slide-in {
+      animation: slideIn 0.5s ease-out;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  <!-- 导航栏 -->
+  <header class="bg-white shadow-md transition-all duration-300 sticky top-0 z-50">
+    <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items-center space-x-2">
+        <i class="fa fa-check-square text-primary text-2xl"></i>
+        <h1 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-dark">TaskFlow</h1>
+      </div>
+      <div class="hidden md:flex items-center space-x-6">
+        <button id="themeToggle" class="text-gray-600 hover:text-primary transition-colors duration-200">
+          <i class="fa fa-moon-o text-xl"></i>
+        </button>
+        <button id="statsButton" class="text-gray-600 hover:text-primary transition-colors duration-200">
+          <i class="fa fa-bar-chart text-xl"></i>
+        </button>
+        <a href="ladder_locations.html" id="ladderButton" class="text-gray-600 hover:text-primary transition-colors duration-200">
+          <i class="fa fa-sitemap text-xl"></i>
+        </a>
+        <button id="helpButton" class="text-gray-600 hover:text-primary transition-colors duration-200">
+          <i class="fa fa-question-circle text-xl"></i>
+        </button>
+      </div>
+      <button id="mobileMenuButton" class="md:hidden text-gray-600">
+        <i class="fa fa-bars text-2xl"></i>
+      </button>
+    </div>
+    <!-- 移动端菜单 -->
+    <div id="mobileMenu" class="hidden md:hidden bg-white border-t border-gray-200 slide-in">
+      <div class="container mx-auto px-4 py-3 flex justify-around">
+        <button id="mobileThemeToggle" class="text-gray-600 hover:text-primary transition-colors duration-200 p-2">
+          <i class="fa fa-moon-o text-xl"></i>
+        </button>
+        <button id="mobileStatsButton" class="text-gray-600 hover:text-primary transition-colors duration-200 p-2">
+          <i class="fa fa-bar-chart text-xl"></i>
+        </button>
+        <a href="ladder_locations.html" id="mobileLadderButton" class="text-gray-600 hover:text-primary transition-colors duration-200 p-2">
+          <i class="fa fa-sitemap text-xl"></i>
+        </a>
+        <button id="mobileHelpButton" class="text-gray-600 hover:text-primary transition-colors duration-200 p-2">
+          <i class="fa fa-question-circle text-xl"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="flex-grow container mx-auto px-4 py-8 md:py-12">
+    <!-- 欢迎区域 -->
+    <section class="mb-8 text-center fade-in">
+      <h2 class="text-[clamp(1.8rem,4vw,2.5rem)] font-bold text-dark mb-4">
+        欢迎使用 TaskFlow
+      </h2>
+      <p class="text-gray-600 max-w-2xl mx-auto text-balance">
+        简单高效的待办事项管理工具，帮助你组织任务、提高效率、实现目标。
+      </p>
+    </section>
+
+    <!-- 统计卡片 -->
+    <section id="statsCards" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div class="bg-white rounded-xl shadow-todo p-6 transition-all duration-300 hover:shadow-lg">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-semibold text-gray-700">待办任务</h3>
+          <span id="pendingTasksCount" class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-medium">0</span>
+        </div>
+        <div class="flex items-center space-x-2">
+          <i class="fa fa-clock-o text-yellow-500 text-2xl"></i>
+          <p class="text-gray-600">还有 <span id="pendingTasksNumber" class="font-bold text-dark">0</span> 个任务等待完成</p>
+        </div>
+      </div>
+      
+      <div class="bg-white rounded-xl shadow-todo p-6 transition-all duration-300 hover:shadow-lg">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-semibold text-gray-700">已完成</h3>
+          <span id="completedTasksCount" class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">0</span>
+        </div>
+        <div class="flex items-center space-x-2">
+          <i class="fa fa-check-circle text-green-500 text-2xl"></i>
+          <p class="text-gray-600">已完成 <span id="completedTasksNumber" class="font-bold text-dark">0</span> 个任务</p>
+        </div>
+      </div>
+      
+      <div class="bg-white rounded-xl shadow-todo p-6 transition-all duration-300 hover:shadow-lg">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-semibold text-gray-700">完成率</h3>
+          <span id="completionRate" class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium">0%</span>
+        </div>
+        <div class="flex items-center space-x-2">
+          <i class="fa fa-pie-chart text-blue-500 text-2xl"></i>
+          <p class="text-gray-600">今日任务完成率 <span id="completionPercentage" class="font-bold text-dark">0%</span></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 添加任务区域 -->
+    <section class="mb-8 max-w-2xl mx-auto">
+      <form id="addTaskForm" class="flex flex-col sm:flex-row gap-4">
+        <div class="flex-grow relative">
+          <input
+            type="text"
+            id="taskInput"
+            placeholder="添加新任务..."
+            class="w-full px-5 py-3 pr-12 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 shadow-sm"
+            required
+          >
+          <button
+            type="button"
+            id="taskPriorityButton"
+            class="absolute right-3 top-1/2 transform -translate-y-1/2 px-2 py-1 rounded-md text-sm bg-gray-100 text-gray-600 hover:bg-gray-200 transition-colors"
+          >
+            <i class="fa fa-flag-o mr-1"></i> 优先级
+          </button>
+        </div>
+        <button
+          type="submit"
+          class="px-6 py-3 bg-primary text-white font-medium rounded-lg shadow-btn btn-hover whitespace-nowrap"
+        >
+          <i class="fa fa-plus mr-2"></i> 添加任务
+        </button>
+      </form>
+      
+      <!-- 优先级选择下拉菜单 -->
+      <div id="priorityDropdown" class="hidden mt-2 bg-white rounded-lg shadow-lg p-3 max-w-xs z-10">
+        <h4 class="text-sm font-medium text-gray-700 mb-2">选择优先级</h4>
+        <div class="space-y-2">
+          <button class="priority-option w-full text-left px-3 py-2 rounded-md hover:bg-gray-100 transition-colors" data-priority="high">
+            <span class="inline-block w-3 h-3 rounded-full bg-red-500 mr-2"></span>
+            高优先级
+          </button>
+          <button class="priority-option w-full text-left px-3 py-2 rounded-md hover:bg-gray-100 transition-colors" data-priority="medium">
+            <span class="inline-block w-3 h-3 rounded-full bg-yellow-500 mr-2"></span>
+            中优先级
+          </button>
+          <button class="priority-option w-full text-left px-3 py-2 rounded-md hover:bg-gray-100 transition-colors" data-priority="low">
+            <span class="inline-block w-3 h-3 rounded-full bg-green-500 mr-2"></span>
+            低优先级
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 任务列表过滤 -->
+    <section class="mb-6 max-w-2xl mx-auto">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <h2 class="text-xl font-bold text-dark">我的任务</h2>
+        <div class="flex gap-2">
+          <button
+            id="filterAll"
+            class="px-4 py-2 rounded-md text-sm font-medium bg-primary text-white"
+          >
+            全部
+          </button>
+          <button
+            id="filterActive"
+            class="px-4 py-2 rounded-md text-sm font-medium bg-gray-200 text-gray-700 hover:bg-gray-300 transition-colors"
+          >
+            待办
+          </button>
+          <button
+            id="filterCompleted"
+            class="px-4 py-2 rounded-md text-sm font-medium bg-gray-200 text-gray-700 hover:bg-gray-300 transition-colors"
+          >
+            已完成
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 任务列表 -->
+    <section class="max-w-2xl mx-auto">
+      <div id="taskList" class="bg-white rounded-xl shadow-todo p-4 max-h-[500px] overflow-y-auto custom-scrollbar">
+        <!-- 空状态提示 -->
+        <div id="emptyState" class="py-16 text-center">
+          <div class="inline-flex items-center justify-center w-20 h-20 bg-gray-100 rounded-full mb-4">
+            <i class="fa fa-list-ul text-gray-400 text-4xl"></i>
+          </div>
+          <h3 class="text-xl font-semibold text-gray-700 mb-2">暂无任务</h3>
+          <p class="text-gray-500 mb-6">添加你的第一个任务，开始提高工作效率吧！</p>
+          <button id="addFirstTaskBtn" class="px-6 py-3 bg-primary text-white font-medium rounded-lg shadow-btn btn-hover">
+            <i class="fa fa-plus mr-2"></i> 添加第一个任务
+          </button>
+        </div>
+        
+        <!-- 任务项将通过JavaScript动态生成 -->
+      </div>
+    </section>
+
+    <!-- 清空已完成任务按钮 -->
+    <section class="mt-6 max-w-2xl mx-auto text-center">
+      <button id="clearCompletedBtn" class="text-gray-500 hover:text-danger transition-colors duration-200 hidden">
+        <i class="fa fa-trash-o mr-1"></i> 清空已完成任务
+      </button>
+    </section>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="bg-white border-t border-gray-200 py-6">
+    <div class="container mx-auto px-4 text-center">
+      <p class="text-gray-600">© 2023 TaskFlow - 高效的待办事项管理工具</p>
+      <div class="mt-4 flex justify-center space-x-4">
+        <a href="#" class="text-gray-500 hover:text-primary transition-colors duration-200">
+          <i class="fa fa-github text-xl"></i>
+        </a>
+        <a href="#" class="text-gray-500 hover:text-primary transition-colors duration-200">
+          <i class="fa fa-twitter text-xl"></i>
+        </a>
+        <a href="#" class="text-gray-500 hover:text-primary transition-colors duration-200">
+          <i class="fa fa-linkedin text-xl"></i>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 帮助模态框 -->
+  <div id="helpModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+    <div class="bg-white rounded-xl shadow-xl p-6 max-w-md w-full mx-4 transform transition-all duration-300 scale-95 opacity-0" id="modalContent">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-xl font-bold text-dark">使用帮助</h3>
+        <button id="closeHelpModal" class="text-gray-500 hover:text-gray-700">
+          <i class="fa fa-times text-xl"></i>
+        </button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <h4 class="font-semibold text-gray-700 mb-1">添加任务</h4>
+          <p class="text-gray-600 text-sm">在输入框中输入任务内容，点击"添加任务"按钮或按Enter键添加新任务。</p>
+        </div>
+        <div>
+          <h4 class="font-semibold text-gray-700 mb-1">设置优先级</h4>
+          <p class="text-gray-600 text-sm">点击"优先级"按钮，可以为任务设置高、中、低优先级。</p>
+        </div>
+        <div>
+          <h4 class="font-semibold text-gray-700 mb-1">完成任务</h4>
+          <p class="text-gray-600 text-sm">点击任务前的复选框，可以将任务标记为已完成。</p>
+        </div>
+        <div>
+          <h4 class="font-semibold text-gray-700 mb-1">删除任务</h4>
+          <p class="text-gray-600 text-sm">点击任务右侧的删除按钮，可以删除单个任务。</p>
+        </div>
+        <div>
+          <h4 class="font-semibold text-gray-700 mb-1">清空已完成</h4>
+          <p class="text-gray-600 text-sm">点击"清空已完成任务"按钮，可以一键删除所有已完成的任务。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 统计图表模态框 -->
+  <div id="statsModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+    <div class="bg-white rounded-xl shadow-xl p-6 max-w-2xl w-full mx-4 transform transition-all duration-300 scale-95 opacity-0" id="statsModalContent">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-xl font-bold text-dark">任务统计</h3>
+        <button id="closeStatsModal" class="text-gray-500 hover:text-gray-700">
+          <i class="fa fa-times text-xl"></i>
+        </button>
+      </div>
+      <div class="space-y-6">
+        <div>
+          <h4 class="font-semibold text-gray-700 mb-4">任务分布</h4>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-blue-50 p-4 rounded-lg text-center">
+              <div class="text-3xl font-bold text-primary mb-1" id="chartTotalTasks">0</div>
+              <div class="text-sm text-gray-600">总任务数</div>
+            </div>
+            <div class="bg-yellow-50 p-4 rounded-lg text-center">
+              <div class="text-3xl font-bold text-yellow-500 mb-1" id="chartPendingTasks">0</div>
+              <div class="text-sm text-gray-600">待办任务</div>
+            </div>
+            <div class="bg-green-50 p-4 rounded-lg text-center">
+              <div class="text-3xl font-bold text-green-500 mb-1" id="chartCompletedTasks">0</div>
+              <div class="text-sm text-gray-600">已完成任务</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <h4 class="font-semibold text-gray-700 mb-4">优先级分布</h4>
+          <div class="space-y-3">
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-sm text-gray-600">高优先级</span>
+                <span class="text-sm font-medium text-gray-700" id="highPriorityCount">0</span>
+              </div>
+              <div class="w-full bg-gray-200 rounded-full h-2.5">
+                <div id="highPriorityBar" class="bg-red-500 h-2.5 rounded-full" style="width: 0%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-sm text-gray-600">中优先级</span>
+                <span class="text-sm font-medium text-gray-700" id="mediumPriorityCount">0</span>
+              </div>
+              <div class="w-full bg-gray-200 rounded-full h-2.5">
+                <div id="mediumPriorityBar" class="bg-yellow-500 h-2.5 rounded-full" style="width: 0%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-sm text-gray-600">低优先级</span>
+                <span class="text-sm font-medium text-gray-700" id="lowPriorityCount">0</span>
+              </div>
+              <div class="w-full bg-gray-200 rounded-full h-2.5">
+                <div id="lowPriorityBar" class="bg-green-500 h-2.5 rounded-full" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通知提示 -->
+  <div id="notification" class="fixed bottom-6 right-6 bg-dark text-white px-4 py-3 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+    <div class="flex items-center">
+      <i class="fa fa-info-circle mr-2"></i>
+      <span id="notificationText">操作成功！</span>
+    </div>
+  </div>
+
+  <!-- JavaScript -->
+  <script src="script.js"></script>
+</body>
+</html>
